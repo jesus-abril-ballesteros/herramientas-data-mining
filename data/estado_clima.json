@@ -1,31 +1,23 @@
 {
-  "actualizado_ecuador": "2026-12-11 22:18",
+  "actualizado_ecuador": "2026-12-11 23:05",
   "sector": "El Colibri",
   "modelo_codigo": "RF",
   "modelo_nombre": "Random Forest (Orange .pkl)",
   "tipo_valor_extra": "prob_pct",
   "auditoria_24h": {
     "efectividad_pct": 54.2,
-    "vn": 6,
+    "vn": 7,
     "fp": 2,
     "fn": 9,
-    "vp": 7
+    "vp": 6
   },
   "resumen_vivo": {
-    "horas_verificadas": 0,
-    "aciertos": 0,
+    "horas_verificadas": 1,
+    "aciertos": 1,
     "fallos": 0,
-    "efectividad_viva_pct": null
+    "efectividad_viva_pct": 100.0
   },
   "pronostico_6h": [
-    {
-      "time": "2026-12-11T23:00",
-      "temperature_2m": 12.4,
-      "relative_humidity_2m": 97,
-      "wind_speed_10m": 2.2,
-      "pred_llueve": "No",
-      "valor_extra": 26.7
-    },
     {
       "time": "2026-12-12T00:00",
       "temperature_2m": 12.3,
@@ -63,6 +55,14 @@
       "temperature_2m": 11.6,
       "relative_humidity_2m": 93,
       "wind_speed_10m": 2.8,
+      "pred_llueve": "No",
+      "valor_extra": 0.0
+    },
+    {
+      "time": "2026-12-12T05:00",
+      "temperature_2m": 12.0,
+      "relative_humidity_2m": 90,
+      "wind_speed_10m": 1.2,
       "pred_llueve": "No",
       "valor_extra": 0.0
     }
