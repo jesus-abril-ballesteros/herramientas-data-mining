@@ -207,8 +207,3 @@ with open('data/estado_clima.json', 'w', encoding='utf-8') as f:
     json.dump(estado, f, ensure_ascii=False, indent=2)
 
 print(f'OK [{NOMBRE_MODELO}] 24h: {ef_24h}% (VN:{vn} FP:{fp} FN:{fn} VP:{vp}) | Vivo: {aci_v}/{tot_v}')
-}
-with open('data/estado_clima.json', 'w', encoding='utf-8') as f:
-    json.dump(estado, f, ensure_ascii=False, indent=2)
- 
-print(f'OK [{NOMBRE_MODELO}] 24h: {ef_24h}% (VN:{vn} FP:{fp} FN:{fn} VP:{vp}) | Vivo: {aci_v}/{tot_v}')
