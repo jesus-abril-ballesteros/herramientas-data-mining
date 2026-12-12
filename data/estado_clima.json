@@ -1,0 +1,70 @@
+{
+  "actualizado_ecuador": "2026-12-11 22:18",
+  "sector": "El Colibri",
+  "modelo_codigo": "RF",
+  "modelo_nombre": "Random Forest (Orange .pkl)",
+  "tipo_valor_extra": "prob_pct",
+  "auditoria_24h": {
+    "efectividad_pct": 54.2,
+    "vn": 6,
+    "fp": 2,
+    "fn": 9,
+    "vp": 7
+  },
+  "resumen_vivo": {
+    "horas_verificadas": 0,
+    "aciertos": 0,
+    "fallos": 0,
+    "efectividad_viva_pct": null
+  },
+  "pronostico_6h": [
+    {
+      "time": "2026-12-11T23:00",
+      "temperature_2m": 12.4,
+      "relative_humidity_2m": 97,
+      "wind_speed_10m": 2.2,
+      "pred_llueve": "No",
+      "valor_extra": 26.7
+    },
+    {
+      "time": "2026-12-12T00:00",
+      "temperature_2m": 12.3,
+      "relative_humidity_2m": 96,
+      "wind_speed_10m": 0.6,
+      "pred_llueve": "No",
+      "valor_extra": 8.3
+    },
+    {
+      "time": "2026-12-12T01:00",
+      "temperature_2m": 12.3,
+      "relative_humidity_2m": 92,
+      "wind_speed_10m": 0.4,
+      "pred_llueve": "No",
+      "valor_extra": 3.3
+    },
+    {
+      "time": "2026-12-12T02:00",
+      "temperature_2m": 11.9,
+      "relative_humidity_2m": 94,
+      "wind_speed_10m": 0.4,
+      "pred_llueve": "No",
+      "valor_extra": 3.3
+    },
+    {
+      "time": "2026-12-12T03:00",
+      "temperature_2m": 11.9,
+      "relative_humidity_2m": 94,
+      "wind_speed_10m": 0.5,
+      "pred_llueve": "No",
+      "valor_extra": 3.3
+    },
+    {
+      "time": "2026-12-12T04:00",
+      "temperature_2m": 11.6,
+      "relative_humidity_2m": 93,
+      "wind_speed_10m": 2.8,
+      "pred_llueve": "No",
+      "valor_extra": 0.0
+    }
+  ]
+}
