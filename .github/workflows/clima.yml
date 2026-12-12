@@ -1,0 +1,36 @@
+name: Actualizar Pronostico Clima
+ 
+on:
+  schedule:
+    # Corre al minuto 7 y 41 de CADA hora (fuera de hora pico; el script evita duplicados)
+    - cron: '7,41 * * * *'
+  workflow_dispatch:   # Botón manual 'Run workflow' para probar en vivo
+ 
+permissions:
+  contents: write
+ 
+jobs:
+  predecir-clima:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Descargar repositorio
+        uses: actions/checkout@v4
+ 
+      - name: 2. Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+ 
+      - name: 3. Instalar librerias
+        run: pip install -r requirements.txt
+ 
+      - name: 4. Ejecutar motor unificado
+        run: python src/predecir.py
+ 
+      - name: 5. Guardar JSON y CSVs en GitHub
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email 'github-actions[bot]@users.noreply.github.com'
+          git add data/estado_clima.json data/auditoria_24h.csv data/historial_predicciones.csv
+          git diff --staged --quiet || git commit -m 'bot: actualiza pronostico y verificacion horaria'
+          git push
