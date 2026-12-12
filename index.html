@@ -1,0 +1,1108 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Meteorológico &amp; Auditoría ML — GitHub Pages</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    :root {
+      --primary: #1B365D;
+      --secondary: #2C4D75;
+      --accent: #0284C7;
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --border: #CBD5E1;
+      --text-main: #1E293B;
+      --text-muted: #64748B;
+      --ok: #15803D;
+      --ok-bg: #F0FDF4;
+      --ok-border: #BBF7D0;
+      --warn: #B45309;
+      --warn-bg: #FFFBEB;
+      --warn-border: #FDE68A;
+      --err: #B91C1C;
+      --err-bg: #FEF2F2;
+      --err-border: #FECACA;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    /* TOP HEADER & Z-PATTERN SLICER BAR */
+    .topbar {
+      background-color: var(--primary);
+      color: #FFFFFF;
+      border-bottom: 1px solid #0F2342;
+      padding: 16px 24px;
+    }
+
+    .topbar-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .brand-kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #93C5FD;
+    }
+
+    .brand h1 {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #FFFFFF;
+    }
+
+    .live-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background-color: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 6px 12px;
+      font-size: 12px;
+      color: #E2E8F0;
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #22C55E;
+      display: inline-block;
+    }
+
+    .pulse-dot.loading {
+      background-color: #F59E0B;
+    }
+
+    .btn-refresh {
+      background-color: var(--accent);
+      color: #FFFFFF;
+      border: 1px solid #0369A1;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background-color 0.15s ease;
+    }
+
+    .btn-refresh:hover {
+      background-color: #0369A1;
+    }
+
+    .btn-refresh:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    /* SLICER BAR */
+    .slicer-bar {
+      background-color: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+    }
+
+    .slicer-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .slicer-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .control-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .control-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    select.swiss-select {
+      appearance: none;
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 30px 6px 10px;
+      cursor: pointer;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%231E293B' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+    }
+
+    select.swiss-select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .segmented {
+      display: inline-flex;
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+    }
+
+    .segmented button {
+      background: transparent;
+      border: none;
+      border-right: 1px solid var(--border);
+      padding: 6px 12px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .segmented button:last-child {
+      border-right: none;
+    }
+
+    .segmented button:hover {
+      color: var(--primary);
+      background-color: #EFF6FF;
+    }
+
+    .segmented button.active {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    /* TOGGLE SWITCH */
+    .toggle-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-wrap input {
+      display: none;
+    }
+
+    .toggle-track {
+      width: 36px;
+      height: 20px;
+      background-color: #CBD5E1;
+      border: 1px solid #94A3B8;
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+
+    .toggle-thumb {
+      width: 14px;
+      height: 14px;
+      background-color: #FFFFFF;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.15s ease;
+    }
+
+    .toggle-wrap input:checked + .toggle-track {
+      background-color: var(--accent);
+      border-color: #0369A1;
+    }
+
+    .toggle-wrap input:checked + .toggle-track .toggle-thumb {
+      transform: translateX(16px);
+    }
+
+    /* MAIN CONTAINER */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .status-banner {
+      background-color: var(--warn-bg);
+      border: 1px solid var(--warn-border);
+      color: var(--warn);
+      padding: 10px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      display: none;
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    /* 4 KPI CARDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+
+    .kpi-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--primary);
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .kpi-card.accent-top {
+      border-top-color: var(--accent);
+    }
+
+    .kpi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .kpi-main {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .kpi-value {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* BADGES */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid transparent;
+    }
+
+    .badge-ok {
+      background-color: var(--ok-bg);
+      color: var(--ok);
+      border-color: var(--ok-border);
+    }
+
+    .badge-warn {
+      background-color: var(--warn-bg);
+      color: var(--warn);
+      border-color: var(--warn-border);
+    }
+
+    .badge-err {
+      background-color: var(--err-bg);
+      color: var(--err);
+      border-color: var(--err-border);
+    }
+
+    .badge-neutral {
+      background-color: #F1F5F9;
+      color: var(--secondary);
+      border-color: var(--border);
+    }
+
+    .badge-rain-yes {
+      background-color: #E0F2FE;
+      color: #0369A1;
+      border-color: #BAE6FD;
+    }
+
+    .badge-rain-no {
+      background-color: #F1F5F9;
+      color: #475569;
+      border-color: #CBD5E1;
+    }
+
+    /* 2-COLUMN SWISS GRID */
+    .grid-2col {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+
+    .panel {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #E2E8F0;
+      padding-bottom: 10px;
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--primary);
+      letter-spacing: -0.01em;
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* 6H FORECAST CARDS */
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .fc-card {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+    }
+
+    .fc-card.rain-yes {
+      background-color: #F0F9FF;
+      border-color: #7DD3FC;
+    }
+
+    .fc-hour {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .fc-temp {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .fc-metrics {
+      width: 100%;
+      border-top: 1px solid #E2E8F0;
+      padding-top: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .fc-extra {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* CHART CONTAINERS */
+    .chart-box {
+      position: relative;
+      height: 265px;
+      width: 100%;
+    }
+
+    .empty-box {
+      border: 1px dashed var(--border);
+      background-color: var(--bg);
+      padding: 28px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 200px;
+      gap: 6px;
+    }
+
+    .empty-box strong {
+      color: var(--primary);
+      font-size: 14px;
+    }
+
+    /* CONFUSION MATRIX 2x2 */
+    .cm-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      justify-content: center;
+      height: 100%;
+    }
+
+    .cm-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .cm-table th,
+    .cm-table td {
+      border: 1px solid var(--border);
+      padding: 10px 8px;
+    }
+
+    .cm-table th {
+      background-color: var(--bg);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .cm-corner {
+      background-color: #F1F5F9 !important;
+      color: var(--text-muted) !important;
+      font-size: 10px !important;
+    }
+
+    .cm-cell-vn {
+      background-color: var(--ok-bg);
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .cm-cell-vp {
+      background-color: var(--ok-bg);
+      color: var(--ok);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .cm-cell-fp {
+      background-color: var(--warn-bg);
+      color: var(--warn);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .cm-cell-fn {
+      background-color: var(--err-bg);
+      color: var(--err);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .cm-cell-zero {
+      background-color: #FFFFFF;
+      color: var(--text-main);
+      font-weight: 700;
+      font-size: 16px;
+    }
+
+    .cm-tag {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      opacity: 0.85;
+      margin-bottom: 2px;
+    }
+
+    .cm-total {
+      background-color: #F8FAFC;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    .cm-metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      border-top: 1px solid #E2E8F0;
+      padding-top: 10px;
+    }
+
+    .cm-stat {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .cm-stat span {
+      color: var(--text-muted);
+    }
+
+    .cm-stat strong {
+      color: var(--primary);
+    }
+
+    /* GRANULAR TABLE SECTION */
+    .table-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .search-input {
+      border: 1px solid var(--border);
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      padding: 7px 12px;
+      width: 280px;
+      max-width: 100%;
+    }
+
+    .search-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background-color: #FFFFFF;
+    }
+
+    .table-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      max-height: 440px;
+      overflow-y: auto;
+    }
+
+    table.data-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      text-align: left;
+    }
+
+    table.data-table thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background-color: var(--primary);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      border-right: 1px solid var(--secondary);
+      white-space: nowrap;
+    }
+
+    table.data-table thead th:last-child {
+      border-right: none;
+    }
+
+    table.data-table tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid #E2E8F0;
+      border-right: 1px solid #F1F5F9;
+      white-space: nowrap;
+      color: var(--text-main);
+    }
+
+    table.data-table tbody tr:hover {
+      background-color: #F1F5F9;
+    }
+
+    .footer-note {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 24px 24px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    @media (max-width: 1120px) {
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .grid-2col {
+        grid-template-columns: 1fr;
+      }
+      .forecast-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    @media (max-width: 600px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .forecast-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .topbar, .slicer-bar, .container {
+        padding-left: 14px;
+        padding-right: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP HEADER -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-kicker">Telemetría &amp; Machine Learning Operativo</span>
+        <h1>Dashboard Climático y Auditoría de Modelos</h1>
+      </div>
+      <div class="live-controls">
+        <div class="live-pill tabular">
+          <span class="pulse-dot" id="liveDot"></span>
+          <span id="liveStatusText">Sincronizando datos...</span>
+        </div>
+        <button type="button" class="btn-refresh" id="btnRefresh">
+          <span>&#8635; Actualizar ahora</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- SLICERS BAR -->
+  <section class="slicer-bar" aria-label="Segmentadores interactivos">
+    <div class="slicer-inner">
+      <div class="slicer-group">
+        <div class="control-item">
+          <label for="filterModelo" class="control-label">Modelo</label>
+          <select id="filterModelo" class="swiss-select">
+            <option value="Todos">Todos</option>
+          </select>
+        </div>
+
+        <div class="control-item">
+          <span class="control-label">Rango</span>
+          <div class="segmented" role="group" aria-label="Rango temporal" id="rangeGroup">
+            <button type="button" data-range="24h">Últimas 24h</button>
+            <button type="button" data-range="7d">7 días</button>
+            <button type="button" data-range="all" class="active">Todo</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="slicer-group">
+        <label class="toggle-wrap" for="toggleLabels">
+          <span class="control-label">Etiquetas de datos</span>
+          <input type="checkbox" id="toggleLabels" checked />
+          <span class="toggle-track"><span class="toggle-thumb"></span></span>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN Z-PATTERN DASHBOARD -->
+  <main class="container">
+    <div id="statusBanner" class="status-banner" role="alert"></div>
+
+    <!-- 4 KPI CARDS -->
+    <section class="kpi-grid" aria-label="Indicadores clave">
+      <!-- KPI 1 -->
+      <article class="kpi-card accent-top">
+        <div class="kpi-header">
+          <span class="kpi-title">1. Próxima Hora</span>
+          <span id="kpi1Badge" class="badge badge-neutral">--</span>
+        </div>
+        <div class="kpi-main tabular">
+          <span id="kpi1Value" class="kpi-value">--</span>
+        </div>
+        <div id="kpi1Sub" class="kpi-sub">Esperando pronóstico horario...</div>
+      </article>
+
+      <!-- KPI 2 -->
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">2. Efectividad en Vivo</span>
+          <span id="kpi2Badge" class="badge badge-neutral">Verificación</span>
+        </div>
+        <div class="kpi-main tabular">
+          <span id="kpi2Value" class="kpi-value">--%</span>
+        </div>
+        <div id="kpi2Sub" class="kpi-sub">0 / 0 horas verificadas</div>
+      </article>
+
+      <!-- KPI 3 -->
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">3. Auditoría 24h</span>
+          <span id="kpi3Badge" class="badge badge-neutral">FN: --</span>
+        </div>
+        <div class="kpi-main tabular">
+          <span id="kpi3Value" class="kpi-value">--%</span>
+        </div>
+        <div id="kpi3Sub" class="kpi-sub">Sin registros de auditoría 24h</div>
+      </article>
+
+      <!-- KPI 4 -->
+      <article class="kpi-card">
+        <div class="kpi-header">
+          <span class="kpi-title">4. Modelo Activo &amp; Sector</span>
+          <span id="kpi4Code" class="badge badge-neutral">--</span>
+        </div>
+        <div class="kpi-main">
+          <span id="kpi4Value" class="kpi-value" style="font-size: 19px;">--</span>
+        </div>
+        <div id="kpi4Sub" class="kpi-sub">Sector: -- | Última actualización: --</div>
+      </article>
+    </section>
+
+    <!-- ROW 1: PRONÓSTICO 6H (CARDS + COMBINED CHART) -->
+    <section class="grid-2col">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Pronóstico Próximas 6 Horas (Detalle Horario)</h2>
+            <p class="panel-subtitle">Predicción de lluvia y variables meteorológicas en hora local Ecuador (UTC-5)</p>
+          </div>
+          <span id="fcModelTag" class="badge badge-neutral">--</span>
+        </div>
+        <div id="forecastCards" class="forecast-grid"></div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Curva Combinada: Temperatura (°C) y Humedad Relativa (%)</h2>
+            <p class="panel-subtitle">Evolución atmosférica proyectada para las siguientes 6 horas</p>
+          </div>
+        </div>
+        <div class="chart-box" id="wrapChartForecast">
+          <canvas id="chartForecast"></canvas>
+        </div>
+        <div class="empty-box" id="emptyChartForecast" style="display: none;">
+          <strong>Sin datos de pronóstico</strong>
+          <span>Aún no hay registros en pronostico_6h dentro de estado_clima.json.</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 2: CHART A (ACIERTOS VS FALLOS) + CHART B (DINÁMICO TIPO_VALOR_EXTRA) -->
+    <section class="grid-2col">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Aciertos vs. Fallos Hora a Hora</h2>
+            <p class="panel-subtitle">Comparación directa entre predicción (pred_llueve) y observación real (llovio_real)</p>
+          </div>
+          <span id="chartACountBadge" class="badge badge-neutral tabular">0 horas</span>
+        </div>
+        <div class="chart-box" id="wrapChartA">
+          <canvas id="chartA"></canvas>
+        </div>
+        <div class="empty-box" id="emptyChartA" style="display: none;">
+          <strong>Aún no hay horas cerradas para comparar</strong>
+          <span>Cuando transcurra la primera hora objetivo y Open-Meteo publique la lluvia real, aparecerá aquí el contraste hora a hora.</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title" id="chartBTitle">Señal Continua del Modelo vs. Lluvia Real</h2>
+            <p class="panel-subtitle" id="chartBSubtitle">Evaluación cuantitativa según el tipo de salida del modelo seleccionado</p>
+          </div>
+          <span id="chartBTypeBadge" class="badge badge-neutral">--</span>
+        </div>
+        <div class="chart-box" id="wrapChartB">
+          <canvas id="chartB"></canvas>
+        </div>
+        <div class="empty-box" id="emptyChartB" style="display: none;">
+          <strong id="emptyChartBTitle">Sin registros disponibles</strong>
+          <span id="emptyChartBText">No hay datos suficientes para graficar este indicador en el rango seleccionado.</span>
+        </div>
+      </article>
+    </section>
+
+    <!-- ROW 3: CHART C (TENDENCIA AUDITORÍA 24H) + MATRIZ DE CONFUSIÓN 2x2 -->
+    <section class="grid-2col">
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Tendencia de Efectividad en Ventana Móvil de 24h</h2>
+            <p class="panel-subtitle">Histórico de auditoría retrospectiva sobre las últimas 24h reales (auditoria_24h.csv)</p>
+          </div>
+          <span id="chartCCountBadge" class="badge badge-neutral tabular">0 ejecuciones</span>
+        </div>
+        <div class="chart-box" id="wrapChartC">
+          <canvas id="chartC"></canvas>
+        </div>
+        <div class="empty-box" id="emptyChartC" style="display: none;">
+          <strong>Sin historial en auditoria_24h.csv</strong>
+          <span>La serie de tendencia se dibujará automáticamente a medida que se registren ejecuciones horarias.</span>
+        </div>
+      </article>
+
+      <article class="panel">
+        <div class="panel-header">
+          <div>
+            <h2 class="panel-title">Matriz de Confusión 2×2 (Última Auditoría 24h)</h2>
+            <p class="panel-subtitle" id="cmSubtitle">Desglose de Verdaderos/Falsos Positivos y Negativos con totales</p>
+          </div>
+          <span id="cmSourceBadge" class="badge badge-neutral">24h Reales</span>
+        </div>
+        <div class="cm-wrap" id="cmContainer">
+          <table class="cm-table tabular" aria-label="Matriz de Confusión 2x2">
+            <thead>
+              <tr>
+                <th class="cm-corner" rowspan="2">Observación Real \ Predicción</th>
+                <th colspan="2">Predicción del Modelo</th>
+                <th rowspan="2">Total Real</th>
+              </tr>
+              <tr>
+                <th>No Llueve (No)</th>
+                <th>Sí Llueve (Sí)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th>Real: No Llueve</th>
+                <td id="cmVN" class="cm-cell-vn"><span class="cm-tag">VN (Acierto)</span>0</td>
+                <td id="cmFP" class="cm-cell-fp"><span class="cm-tag">FP (Falsa Alarma)</span>0</td>
+                <td id="cmTotRealNo" class="cm-total">0</td>
+              </tr>
+              <tr>
+                <th>Real: Sí Llueve</th>
+                <td id="cmFN" class="cm-cell-fn"><span class="cm-tag">FN (Lluvia Omitida)</span>0</td>
+                <td id="cmVP" class="cm-cell-vp"><span class="cm-tag">VP (Acierto)</span>0</td>
+                <td id="cmTotRealSi" class="cm-total">0</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>Total Predicción</th>
+                <td id="cmTotPredNo" class="cm-total">0</td>
+                <td id="cmTotPredSi" class="cm-total">0</td>
+                <td id="cmGrandTotal" class="cm-total">0</td>
+              </tr>
+            </tfoot>
+          </table>
+
+          <div class="cm-metrics-strip tabular">
+            <div class="cm-stat"><span>Exactitud (Acc):</span><strong id="cmAcc">--%</strong></div>
+            <div class="cm-stat"><span>Precisión (Sí):</span><strong id="cmPrec">--%</strong></div>
+            <div class="cm-stat"><span>Sensibilidad (Recall):</span><strong id="cmRec">--%</strong></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- BOTTOM: GRANULAR INTERACTIVE TABLE -->
+    <section class="panel">
+      <div class="panel-header">
+        <div>
+          <h2 class="panel-title">Registro Granular de Predicciones (historial_predicciones.csv)</h2>
+          <p class="panel-subtitle">Ordenado del más reciente al más antiguo; responde a los segmentadores superiores y búsqueda libre</p>
+        </div>
+        <div class="table-toolbar">
+          <span id="tableCountText" class="table-meta tabular">0 registros</span>
+          <input
+            type="search"
+            id="tableSearch"
+            class="search-input"
+            placeholder="Buscar por hora, modelo, Si/No, estado..."
+            aria-label="Buscar en historial de predicciones"
+          />
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table tabular">
+          <thead>
+            <tr>
+              <th>Hora Objetivo</th>
+              <th>Fecha Predicción</th>
+              <th>Modelo</th>
+              <th>Predicción</th>
+              <th>Valor Extra</th>
+              <th>Lluvia Real (mm)</th>
+              <th>Llovió Real</th>
+              <th>Estado</th>
+            </tr>
+          </thead>
+          <tbody id="historialTbody">
+            <tr>
+              <td colspan="8" style="text-align: center; padding: 24px; color: var(--text-muted);">
+                Cargando historial de predicciones...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    <span>Fuente meteorológica: Open-Meteo API (America/Guayaquil) &bull; Despliegue estático GitHub Pages</span>
+    <span id="refreshCountdown" class="tabular">Próximo refresco automático en 05:00</span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      if (window.Chart && window.ChartDataLabels) {
+        Chart.register(ChartDataLabels);
+      }
+
+      const REFRESH_INTERVAL_SEC = 300; // 5 minutos
+      let secondsLeft = REFRESH_INTERVAL_SEC;
+      let timerId = null;
+
+      const state = {
+        estado: null,
+        historial: [],
+        auditoria: [],
+        selectedModelo: 'Todos',
+        selectedRange: 'all',
+        showDataLabels: true,
+        searchQuery: '',
+        charts: {
+          forecast: null,
+          chartA: null,
+          chartB: null,
+          chartC: null
+        }
+      };
+
+      // =========================================================================
+      // UTILIDADES DE PARSEO Y FECHAS
+      // =========================================================================
+      function parseCSV(text) {
+        if (!text || !text.trim()) return [];
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const c = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (c === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (c === '"') {
+              inQuotes = false;
+            } else {
+              field += c;
+            }
+          } else {
+            if (c === '"') {
+              inQuotes = true;
+            } else if (c === ',') {
+              row.push(field.trim());
+              field = '';
