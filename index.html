@@ -1,5 +1,589 @@
 <!DOCTYPE html>
+<html lang="es"><!DOCTYPE html>
 <html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Meteorológico &amp; Auditoría ML — GitHub Pages</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+  <style>
+    :root {
+      --primary: #1B365D; --secondary: #2C4D75; --accent: #0284C7;
+      --bg: #F8FAFC; --card: #FFFFFF; --border: #CBD5E1;
+      --text-main: #1E293B; --text-muted: #64748B;
+      --ok: #15803D; --ok-bg: #F0FDF4; --ok-border: #BBF7D0;
+      --warn: #B45309; --warn-bg: #FFFBEB; --warn-border: #FDE68A;
+      --err: #B91C1C; --err-bg: #FEF2F2; --err-border: #FECACA;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: var(--font-sans); background: var(--bg); color: var(--text-main); line-height: 1.45; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .topbar { background: var(--primary); color: #FFF; padding: 16px 24px; border-bottom: 1px solid #0F2342; }
+    .topbar-inner, .slicer-inner, .container, .footer-note { max-width: 1440px; margin: 0 auto; }
+    .topbar-inner, .slicer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+    .brand-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: #93C5FD; }
+    .brand h1 { font-size: 20px; font-weight: 700; }
+    .live-controls, .slicer-group, .control-item { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    .live-pill { display: inline-flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.22); padding: 6px 12px; font-size: 12px; color: #E2E8F0; }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: #22C55E; display: inline-block; }
+    .pulse-dot.loading { background: #F59E0B; }
+    .btn-refresh { background: var(--accent); color: #FFF; border: 1px solid #0369A1; padding: 7px 14px; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .btn-refresh:hover { background: #0369A1; }
+    .slicer-bar { background: var(--card); border-bottom: 1px solid var(--border); padding: 12px 24px; }
+    .control-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    select.swiss-select, .search-input { background: var(--bg); border: 1px solid var(--border); color: var(--text-main); font-size: 13px; font-weight: 600; padding: 6px 12px; }
+    .segmented { display: inline-flex; border: 1px solid var(--border); background: var(--bg); }
+    .segmented button { background: transparent; border: none; border-right: 1px solid var(--border); padding: 6px 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); cursor: pointer; }
+    .segmented button:last-child { border-right: none; }
+    .segmented button.active { background: var(--primary); color: #FFF; }
+    .toggle-wrap { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+    .toggle-wrap input { display: none; }
+    .toggle-track { width: 36px; height: 20px; background: #CBD5E1; position: relative; }
+    .toggle-thumb { width: 14px; height: 14px; background: #FFF; position: absolute; top: 3px; left: 3px; transition: transform 0.15s; }
+    .toggle-wrap input:checked + .toggle-track { background: var(--accent); }
+    .toggle-wrap input:checked + .toggle-track .toggle-thumb { transform: translateX(16px); }
+    .container { padding: 20px 24px 36px; display: flex; flex-direction: column; gap: 18px; }
+    .status-banner { background: var(--warn-bg); border: 1px solid var(--warn-border); color: var(--warn); padding: 10px 14px; font-size: 13px; display: none; }
+    .status-banner.visible { display: block; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    .kpi-card { background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--primary); padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+    .kpi-card.accent-top { border-top-color: var(--accent); }
+    .kpi-header, .panel-header, .table-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+    .kpi-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); }
+    .kpi-value { font-size: 27px; font-weight: 700; color: var(--primary); }
+    .kpi-sub, .panel-subtitle, .table-meta { font-size: 12px; color: var(--text-muted); }
+    .badge { display: inline-flex; align-items: center; padding: 2px 8px; font-size: 11px; font-weight: 700; text-transform: uppercase; border: 1px solid var(--border); background: #F1F5F9; color: var(--secondary); }
+    .badge-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); border-color: var(--warn-border); }
+    .badge-err { background: var(--err-bg); color: var(--err); border-color: var(--err-border); }
+    .badge-rain-yes { background: #E0F2FE; color: #0369A1; border-color: #BAE6FD; }
+    .grid-2col { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .panel { background: var(--card); border: 1px solid var(--border); padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
+    .panel-header { border-bottom: 1px solid #E2E8F0; padding-bottom: 10px; }
+    .panel-title { font-size: 14px; font-weight: 700; color: var(--primary); }
+    .forecast-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+    .fc-card { background: var(--bg); border: 1px solid var(--border); padding: 10px 6px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px; }
+    .fc-card.rain-yes { background: #F0F9FF; border-color: #7DD3FC; }
+    .fc-hour { font-size: 12px; font-weight: 700; color: var(--primary); }
+    .fc-temp { font-size: 16px; font-weight: 700; }
+    .fc-metrics { width: 100%; border-top: 1px solid #E2E8F0; padding-top: 5px; font-size: 11px; color: var(--text-muted); }
+    .fc-extra { font-size: 11px; font-weight: 700; color: var(--accent); }
+    .chart-box { position: relative; height: 255px; width: 100%; }
+    .empty-box { border: 1px dashed var(--border); background: var(--bg); padding: 24px; text-align: center; color: var(--text-muted); font-size: 13px; min-height: 200px; display: flex; flex-direction: column; justify-content: center; gap: 6px; }
+    .cm-table, table.data-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    .cm-table th, .cm-table td { border: 1px solid var(--border); padding: 9px 8px; text-align: center; }
+    .cm-table th { background: var(--bg); color: var(--primary); font-size: 11px; }
+    .cm-cell-vn, .cm-cell-vp { background: var(--ok-bg); color: var(--ok); font-weight: 700; font-size: 15px; }
+    .cm-cell-fp { background: var(--warn-bg); color: var(--warn); font-weight: 700; font-size: 15px; }
+    .cm-cell-fn { background: var(--err-bg); color: var(--err); font-weight: 700; font-size: 15px; }
+    .cm-tag { display: block; font-size: 10px; text-transform: uppercase; opacity: 0.85; }
+    .cm-total { background: #F8FAFC; font-weight: 700; color: var(--primary); }
+    .cm-metrics-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+    .cm-stat { background: var(--bg); border: 1px solid var(--border); padding: 8px 10px; display: flex; justify-content: space-between; font-size: 12px; }
+    .table-scroll { width: 100%; overflow-x: auto; border: 1px solid var(--border); max-height: 420px; overflow-y: auto; }
+    table.data-table thead th { position: sticky; top: 0; background: var(--primary); color: #FFF; font-size: 11px; text-transform: uppercase; padding: 10px 12px; text-align: left; }
+    table.data-table tbody td { padding: 8px 12px; border-bottom: 1px solid #E2E8F0; white-space: nowrap; }
+    .footer-note { padding: 0 24px 24px; font-size: 11.5px; color: var(--text-muted); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+    @media (max-width: 1100px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } .grid-2col { grid-template-columns: 1fr; } .forecast-grid { grid-template-columns: repeat(3, 1fr); } }
+    @media (max-width: 600px) { .kpi-grid { grid-template-columns: 1fr; } .forecast-grid { grid-template-columns: repeat(2, 1fr); } }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-kicker">Telemetría &amp; Machine Learning Operativo</span>
+        <h1>Dashboard Climático y Auditoría de Modelos</h1>
+      </div>
+      <div class="live-controls">
+        <div class="live-pill tabular">
+          <span class="pulse-dot loading" id="liveDot"></span>
+          <span id="liveStatusText">Sincronizando datos...</span>
+        </div>
+        <button type="button" class="btn-refresh" id="btnRefresh">&#8635; Actualizar ahora</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="slicer-bar">
+    <div class="slicer-inner">
+      <div class="slicer-group">
+        <div class="control-item">
+          <label for="filterModelo" class="control-label">Modelo</label>
+          <select id="filterModelo" class="swiss-select"><option value="Todos">Todos</option></select>
+        </div>
+        <div class="control-item">
+          <span class="control-label">Rango</span>
+          <div class="segmented" id="rangeGroup">
+            <button type="button" data-range="24h">Últimas 24h</button>
+            <button type="button" data-range="7d">7 días</button>
+            <button type="button" data-range="all" class="active">Todo</button>
+          </div>
+        </div>
+      </div>
+      <label class="toggle-wrap" for="toggleLabels">
+        <span class="control-label">Etiquetas de datos</span>
+        <input type="checkbox" id="toggleLabels" checked />
+        <span class="toggle-track"><span class="toggle-thumb"></span></span>
+      </label>
+    </div>
+  </section>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner"></div>
+
+    <section class="kpi-grid">
+      <article class="kpi-card accent-top">
+        <div class="kpi-header"><span class="kpi-title">1. Próxima Hora</span><span id="kpi1Badge" class="badge">--</span></div>
+        <div class="kpi-value tabular" id="kpi1Value">--</div>
+        <div class="kpi-sub" id="kpi1Sub">Esperando pronóstico horario...</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-header"><span class="kpi-title">2. Efectividad en Vivo</span><span class="badge">Verificación</span></div>
+        <div class="kpi-value tabular" id="kpi2Value">--%</div>
+        <div class="kpi-sub" id="kpi2Sub">0 / 0 horas verificadas</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-header"><span class="kpi-title">3. Auditoría 24h</span><span id="kpi3Badge" class="badge">FN: --</span></div>
+        <div class="kpi-value tabular" id="kpi3Value">--%</div>
+        <div class="kpi-sub" id="kpi3Sub">Sin registros de auditoría 24h</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-header"><span class="kpi-title">4. Modelo Activo &amp; Sector</span><span id="kpi4Code" class="badge">--</span></div>
+        <div class="kpi-value" id="kpi4Value" style="font-size:18px;">--</div>
+        <div class="kpi-sub" id="kpi4Sub">Sector: -- | Actualizado: --</div>
+      </article>
+    </section>
+
+    <section class="grid-2col">
+      <article class="panel">
+        <div class="panel-header">
+          <div><h2 class="panel-title">Pronóstico Próximas 6 Horas</h2><p class="panel-subtitle">Hora local Ecuador (UTC-5)</p></div>
+          <span id="fcModelTag" class="badge">--</span>
+        </div>
+        <div id="forecastCards" class="forecast-grid"></div>
+      </article>
+      <article class="panel">
+        <div class="panel-header">
+          <div><h2 class="panel-title">Curva Combinada: Temperatura (°C) y Humedad (%)</h2><p class="panel-subtitle">Proyección próximas 6 horas</p></div>
+        </div>
+        <div class="chart-box" id="wrapChartForecast"><canvas id="chartForecast"></canvas></div>
+        <div class="empty-box" id="emptyChartForecast" style="display:none;"><strong>Sin datos de pronóstico</strong></div>
+      </article>
+    </section>
+
+    <section class="grid-2col">
+      <article class="panel">
+        <div class="panel-header">
+          <div><h2 class="panel-title">Aciertos vs. Fallos Hora a Hora</h2><p class="panel-subtitle">Comparación predicción vs. lluvia real</p></div>
+          <span id="chartACountBadge" class="badge tabular">0 horas</span>
+        </div>
+        <div class="chart-box" id="wrapChartA"><canvas id="chartA"></canvas></div>
+        <div class="empty-box" id="emptyChartA" style="display:none;"><strong>Aún no hay horas cerradas</strong><span>Aparecerán cuando Open-Meteo publique la lluvia observada.</span></div>
+      </article>
+      <article class="panel">
+        <div class="panel-header">
+          <div><h2 class="panel-title" id="chartBTitle">Señal Continua del Modelo vs. Lluvia Real</h2><p class="panel-subtitle">Probabilidad (%) o precipitación estimada (mm)</p></div>
+          <span id="chartBTypeBadge" class="badge">--</span>
+        </div>
+        <div class="chart-box" id="wrapChartB"><canvas id="chartB"></canvas></div>
+        <div class="empty-box" id="emptyChartB" style="display:none;"><strong>Sin registros suficientes</strong></div>
+      </article>
+    </section>
+
+    <section class="grid-2col">
+      <article class="panel">
+        <div class="panel-header">
+          <div><h2 class="panel-title">Tendencia de Efectividad (Ventana 24h)</h2><p class="panel-subtitle">Histórico en auditoria_24h.csv</p></div>
+          <span id="chartCCountBadge" class="badge tabular">0 ejecuciones</span>
+        </div>
+        <div class="chart-box" id="wrapChartC"><canvas id="chartC"></canvas></div>
+        <div class="empty-box" id="emptyChartC" style="display:none;"><strong>Sin historial en auditoria_24h.csv</strong></div>
+      </article>
+      <article class="panel">
+        <div class="panel-header">
+          <div><h2 class="panel-title">Matriz de Confusión 2×2 (Última Auditoría 24h)</h2><p class="panel-subtitle" id="cmSubtitle">Desglose de aciertos y errores</p></div>
+          <span class="badge">24h Reales</span>
+        </div>
+        <div>
+          <table class="cm-table tabular">
+            <thead>
+              <tr><th rowspan="2">Real \ Predicción</th><th colspan="2">Predicción</th><th rowspan="2">Total Real</th></tr>
+              <tr><th>No Llueve</th><th>Sí Llueve</th></tr>
+            </thead>
+            <tbody>
+              <tr><th>Real: No</th><td id="cmVN" class="cm-cell-vn"><span class="cm-tag">VN</span>0</td><td id="cmFP" class="cm-cell-fp"><span class="cm-tag">FP</span>0</td><td id="cmTotRealNo" class="cm-total">0</td></tr>
+              <tr><th>Real: Sí</th><td id="cmFN" class="cm-cell-fn"><span class="cm-tag">FN</span>0</td><td id="cmVP" class="cm-cell-vp"><span class="cm-tag">VP</span>0</td><td id="cmTotRealSi" class="cm-total">0</td></tr>
+            </tbody>
+            <tfoot>
+              <tr><th>Total Pred.</th><td id="cmTotPredNo" class="cm-total">0</td><td id="cmTotPredSi" class="cm-total">0</td><td id="cmGrandTotal" class="cm-total">0</td></tr>
+            </tfoot>
+          </table>
+          <div class="cm-metrics-strip tabular">
+            <div class="cm-stat"><span>Exactitud:</span><strong id="cmAcc">--%</strong></div>
+            <div class="cm-stat"><span>Precisión (Sí):</span><strong id="cmPrec">--%</strong></div>
+            <div class="cm-stat"><span>Recall (Sí):</span><strong id="cmRec">--%</strong></div>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-header">
+        <div><h2 class="panel-title">Registro Granular de Predicciones (historial_predicciones.csv)</h2><p class="panel-subtitle">Del más reciente al más antiguo</p></div>
+        <div class="table-toolbar">
+          <span id="tableCountText" class="table-meta tabular">0 registros</span>
+          <input type="search" id="tableSearch" class="search-input" placeholder="Buscar hora, modelo, Si/No..." />
+        </div>
+      </div>
+      <div class="table-scroll">
+        <table class="data-table tabular">
+          <thead>
+            <tr><th>Hora Objetivo</th><th>Fecha Predicción</th><th>Modelo</th><th>Predicción</th><th>Valor Extra</th><th>Lluvia Real (mm)</th><th>Llovió Real</th><th>Estado</th></tr>
+          </thead>
+          <tbody id="historialTbody"><tr><td colspan="8" style="text-align:center;padding:20px;">Cargando historial...</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer-note">
+    <span>Fuente: Open-Meteo API (America/Guayaquil) &bull; GitHub Pages</span>
+    <span id="refreshCountdown" class="tabular">Refresco automático en 05:00</span>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+      if (window.Chart && window.ChartDataLabels) Chart.register(ChartDataLabels);
+
+      const state = {
+        estado: null, historial: [], auditoria: [],
+        selectedModelo: 'Todos', selectedRange: 'all', showDataLabels: true, searchQuery: '',
+        charts: { forecast: null, chartA: null, chartB: null, chartC: null }
+      };
+
+      function parseCSV(text) {
+        if (!text || !text.trim()) return [];
+        const lines = text.trim().split(/\r?\n/);
+        if (lines.length < 2) return [];
+        const headers = lines[0].split(',').map(h => h.trim());
+        return lines.slice(1).map(line => {
+          const vals = line.split(',').map(v => v.trim());
+          const obj = {};
+          headers.forEach((h, i) => { obj[h] = vals[i] !== undefined ? vals[i] : ''; });
+          return obj;
+        });
+      }
+
+      function filterByRange(rows, dateKey) {
+        if (state.selectedRange === 'all') return rows;
+        const hrs = state.selectedRange === '24h' ? 24 : 168;
+        const cutoff = Date.now() - hrs * 3600 * 1000;
+        return rows.filter(r => {
+          const d = new Date((r[dateKey] || '').replace(' ', 'T'));
+          return isNaN(d.getTime()) || d.getTime() >= cutoff;
+        });
+      }
+
+      function populateModelSelect() {
+        const sel = document.getElementById('filterModelo');
+        const current = state.selectedModelo;
+        const models = new Map();
+        state.historial.forEach(r => { if (r.modelo_codigo) models.set(r.modelo_codigo, r.modelo_nombre || r.modelo_codigo); });
+        state.auditoria.forEach(r => { if (r.modelo_codigo) models.set(r.modelo_codigo, r.modelo_nombre || r.modelo_codigo); });
+        if (state.estado && state.estado.modelo_codigo) models.set(state.estado.modelo_codigo, state.estado.modelo_nombre || state.estado.modelo_codigo);
+
+        sel.innerHTML = '<option value="Todos">Todos</option>';
+        models.forEach((name, code) => {
+          const opt = document.createElement('option');
+          opt.value = code;
+          opt.textContent = `${code} — ${name}`;
+          sel.appendChild(opt);
+        });
+        sel.value = models.has(current) ? current : 'Todos';
+        state.selectedModelo = sel.value;
+      }
+
+      function renderAll() {
+        const est = state.estado;
+        const mod = state.selectedModelo;
+        const histFiltered = filterByRange(state.historial, 'hora_objetivo').filter(r => mod === 'Todos' || r.modelo_codigo === mod);
+        const audFiltered = filterByRange(state.auditoria, 'fecha_ecuador').filter(r => mod === 'Todos' || r.modelo_codigo === mod);
+
+        // KPIs
+        if (est && Array.isArray(est.pronostico_6h) && est.pronostico_6h.length > 0) {
+          const p0 = est.pronostico_6h[0];
+          const hr = (p0.time || '').slice(11, 16);
+          const ll = p0.pred_llueve === 'Si';
+          document.getElementById('kpi1Value').textContent = ll ? 'Sí Llueve' : 'No Llueve';
+          const b1 = document.getElementById('kpi1Badge');
+          b1.textContent = hr || '--:--';
+          b1.className = 'badge ' + (ll ? 'badge-rain-yes' : 'badge-ok');
+          const ext = p0.valor_extra !== null && p0.valor_extra !== undefined ? ` | Señal: ${p0.valor_extra}${est.tipo_valor_extra === 'prob_pct' ? '%' : ' mm'}` : '';
+          document.getElementById('kpi1Sub').textContent = `Temp: ${p0.temperature_2m}°C | Hum: ${p0.relative_humidity_2m}%${ext}`;
+        }
+
+        const closed = histFiltered.filter(r => r.acerto === '1' || r.acerto === '0');
+        const hits = closed.filter(r => r.acerto === '1').length;
+        const pctVivo = closed.length > 0 ? ((hits / closed.length) * 100).toFixed(1) + '%' : '--%';
+        document.getElementById('kpi2Value').textContent = pctVivo;
+        document.getElementById('kpi2Sub').textContent = `${hits} / ${closed.length} horas verificadas`;
+
+        const lastAud = audFiltered.length > 0 ? audFiltered[audFiltered.length - 1] : (est ? est.auditoria_24h : null);
+        if (lastAud) {
+          const ef = lastAud.efectividad_24h_pct ?? lastAud.efectividad_pct ?? '--';
+          const fnVal = Number(lastAud.fn || 0);
+          document.getElementById('kpi3Value').textContent = `${ef}%`;
+          const b3 = document.getElementById('kpi3Badge');
+          b3.textContent = `FN: ${fnVal}`;
+          b3.className = 'badge ' + (fnVal === 0 ? 'badge-ok' : 'badge-warn');
+          document.getElementById('kpi3Sub').textContent = `VN:${lastAud.vn} | VP:${lastAud.vp} | FP:${lastAud.fp} | FN:${fnVal}`;
+
+          // Confusion Matrix
+          const vn = Number(lastAud.vn || 0), fp = Number(lastAud.fp || 0), fn = Number(lastAud.fn || 0), vp = Number(lastAud.vp || 0);
+          const tot = vn + fp + fn + vp;
+          document.getElementById('cmVN').innerHTML = `<span class="cm-tag">VN (Acierto)</span>${vn}`;
+          document.getElementById('cmFP').innerHTML = `<span class="cm-tag">FP (Falsa Alarma)</span>${fp}`;
+          document.getElementById('cmFN').innerHTML = `<span class="cm-tag">FN (Omitida)</span>${fn}`;
+          document.getElementById('cmVP').innerHTML = `<span class="cm-tag">VP (Acierto)</span>${vp}`;
+          document.getElementById('cmTotRealNo').textContent = vn + fp;
+          document.getElementById('cmTotRealSi').textContent = fn + vp;
+          document.getElementById('cmTotPredNo').textContent = vn + fn;
+          document.getElementById('cmTotPredSi').textContent = fp + vp;
+          document.getElementById('cmGrandTotal').textContent = tot;
+          document.getElementById('cmAcc').textContent = tot > 0 ? ((vn + vp) / tot * 100).toFixed(1) + '%' : '--%';
+          document.getElementById('cmPrec').textContent = (vp + fp) > 0 ? (vp / (vp + fp) * 100).toFixed(1) + '%' : '--%';
+          document.getElementById('cmRec').textContent = (vp + fn) > 0 ? (vp / (vp + fn) * 100).toFixed(1) + '%' : '--%';
+        }
+
+        if (est) {
+          document.getElementById('kpi4Code').textContent = est.modelo_codigo || '--';
+          document.getElementById('kpi4Value').textContent = est.modelo_nombre || '--';
+          document.getElementById('kpi4Sub').textContent = `Sector: ${est.sector || '--'} | Act: ${est.actualizado_ecuador || '--'}`;
+          document.getElementById('fcModelTag').textContent = est.modelo_codigo || '--';
+        }
+
+        renderForecast(est);
+        renderCharts(closed, histFiltered, audFiltered);
+        renderTable(histFiltered);
+      }
+
+      function renderForecast(est) {
+        const container = document.getElementById('forecastCards');
+        const list = est && Array.isArray(est.pronostico_6h) ? est.pronostico_6h : [];
+        container.innerHTML = '';
+        if (list.length === 0) {
+          document.getElementById('wrapChartForecast').style.display = 'none';
+          document.getElementById('emptyChartForecast').style.display = 'flex';
+          return;
+        }
+        document.getElementById('wrapChartForecast').style.display = 'block';
+        document.getElementById('emptyChartForecast').style.display = 'none';
+
+        list.forEach(item => {
+          const isRain = item.pred_llueve === 'Si';
+          const card = document.createElement('div');
+          card.className = 'fc-card tabular' + (isRain ? ' rain-yes' : '');
+          const extraTxt = item.valor_extra !== null && item.valor_extra !== undefined
+            ? `${item.valor_extra}${est.tipo_valor_extra === 'prob_pct' ? '%' : ' mm'}` : 'Regla árbol';
+          card.innerHTML = `
+            <span class="fc-hour">${(item.time || '').slice(11, 16)}</span>
+            <span class="badge ${isRain ? 'badge-rain-yes' : ''}">${isRain ? 'Sí Llueve' : 'No Llueve'}</span>
+            <span class="fc-temp">${item.temperature_2m}°C</span>
+            <span class="fc-extra">${extraTxt}</span>
+            <div class="fc-metrics"><div>Hum: ${item.relative_humidity_2m}%</div><div>Viento: ${item.wind_speed_10m} km/h</div></div>
+          `;
+          container.appendChild(card);
+        });
+
+        if (state.charts.forecast) state.charts.forecast.destroy();
+        state.charts.forecast = new Chart(document.getElementById('chartForecast'), {
+          type: 'line',
+          data: {
+            labels: list.map(i => (i.time || '').slice(11, 16)),
+            datasets: [
+              { label: 'Temperatura (°C)', data: list.map(i => i.temperature_2m), borderColor: '#1B365D', backgroundColor: '#1B365D', yAxisID: 'y', tension: 0.3 },
+              { label: 'Humedad (%)', data: list.map(i => i.relative_humidity_2m), borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.15)', yAxisID: 'y1', fill: true, tension: 0.3 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { datalabels: { display: state.showDataLabels, align: 'top', font: { size: 10, weight: 'bold' } } },
+            scales: {
+              y: { type: 'linear', position: 'left', title: { display: true, text: '°C' } },
+              y1: { type: 'linear', position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: '%' } }
+            }
+          }
+        });
+      }
+
+      function renderCharts(closed, histFiltered, audFiltered) {
+        // Chart A: Aciertos vs Fallos
+        document.getElementById('chartACountBadge').textContent = `${closed.length} horas`;
+        if (closed.length === 0) {
+          document.getElementById('wrapChartA').style.display = 'none';
+          document.getElementById('emptyChartA').style.display = 'flex';
+        } else {
+          document.getElementById('wrapChartA').style.display = 'block';
+          document.getElementById('emptyChartA').style.display = 'none';
+          if (state.charts.chartA) state.charts.chartA.destroy();
+          state.charts.chartA = new Chart(document.getElementById('chartA'), {
+            type: 'bar',
+            data: {
+              labels: closed.map(r => `${(r.hora_objetivo || '').slice(5, 16)} (${r.modelo_codigo})`),
+              datasets: [{
+                label: 'Resultado (1=Acierto, 0=Fallo)',
+                data: closed.map(r => Number(r.acerto)),
+                backgroundColor: closed.map(r => r.acerto === '1' ? '#15803D' : '#B91C1C')
+              }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { datalabels: { display: state.showDataLabels, formatter: v => v === 1 ? 'OK' : 'Fallo', color: '#1E293B', anchor: 'end', align: 'top' } },
+              scales: { y: { min: 0, max: 1.2, ticks: { stepSize: 1 } } }
+            }
+          });
+        }
+
+        // Chart B: Señal continua
+        const withExtra = histFiltered.filter(r => r.valor_extra !== '' && !isNaN(Number(r.valor_extra)));
+        if (withExtra.length === 0) {
+          document.getElementById('wrapChartB').style.display = 'none';
+          document.getElementById('emptyChartB').style.display = 'flex';
+        } else {
+          document.getElementById('wrapChartB').style.display = 'block';
+          document.getElementById('emptyChartB').style.display = 'none';
+          const lastType = withExtra[withExtra.length - 1].tipo_valor_extra || 'prob_pct';
+          document.getElementById('chartBTypeBadge').textContent = lastType === 'mm' ? 'mm estimados' : 'Probabilidad %';
+          if (state.charts.chartB) state.charts.chartB.destroy();
+          state.charts.chartB = new Chart(document.getElementById('chartB'), {
+            type: 'line',
+            data: {
+              labels: withExtra.map(r => `${(r.hora_objetivo || '').slice(5, 16)} (${r.modelo_codigo})`),
+              datasets: [{
+                label: lastType === 'mm' ? 'Precipitación Predicha (mm)' : 'Probabilidad de Lluvia (%)',
+                data: withExtra.map(r => Number(r.valor_extra)),
+                borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.18)', fill: true, tension: 0.25
+              }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { datalabels: { display: state.showDataLabels, align: 'top', font: { size: 10 } } }
+            }
+          });
+        }
+
+        // Chart C: Tendencia Auditoría 24h
+        document.getElementById('chartCCountBadge').textContent = `${audFiltered.length} ejecuciones`;
+        if (audFiltered.length === 0) {
+          document.getElementById('wrapChartC').style.display = 'none';
+          document.getElementById('emptyChartC').style.display = 'flex';
+        } else {
+          document.getElementById('wrapChartC').style.display = 'block';
+          document.getElementById('emptyChartC').style.display = 'none';
+          if (state.charts.chartC) state.charts.chartC.destroy();
+          state.charts.chartC = new Chart(document.getElementById('chartC'), {
+            type: 'line',
+            data: {
+              labels: audFiltered.map(r => `${(r.fecha_ecuador || '').slice(5)} (${r.modelo_codigo})`),
+              datasets: [{
+                label: 'Efectividad 24h (%)',
+                data: audFiltered.map(r => Number(r.efectividad_24h_pct)),
+                borderColor: '#1B365D', backgroundColor: 'rgba(27,54,93,0.12)', fill: true, tension: 0.25
+              }]
+            },
+            options: {
+              responsive: true, maintainAspectRatio: false,
+              plugins: { datalabels: { display: state.showDataLabels, align: 'top', formatter: v => v + '%' } },
+              scales: { y: { min: 0, max: 105 } }
+            }
+          });
+        }
+      }
+
+      function renderTable(rows) {
+        const q = state.searchQuery.toLowerCase();
+        const ordered = [...rows].reverse().filter(r => !q || Object.values(r).some(v => String(v).toLowerCase().includes(q)));
+        document.getElementById('tableCountText').textContent = `${ordered.length} registros`;
+        const tbody = document.getElementById('historialTbody');
+        if (ordered.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;">Sin registros para mostrar.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = ordered.map(r => {
+          const estadoBadge = r.acerto === '1'
+            ? '<span class="badge badge-ok">Acierto</span>'
+            : (r.acerto === '0' ? '<span class="badge badge-err">Fallo</span>' : '<span class="badge">Pendiente</span>');
+          const ext = r.valor_extra !== '' ? `${r.valor_extra}${r.tipo_valor_extra === 'prob_pct' ? '%' : (r.tipo_valor_extra === 'mm' ? ' mm' : '')}` : '--';
+          return `<tr>
+            <td><strong>${r.hora_objetivo || '--'}</strong></td>
+            <td>${r.fecha_prediccion || '--'}</td>
+            <td>${r.modelo_codigo || '--'}</td>
+            <td><span class="badge ${r.pred_llueve === 'Si' ? 'badge-rain-yes' : ''}">${r.pred_llueve || '--'}</span></td>
+            <td>${ext}</td>
+            <td>${r.mm_real !== '' ? r.mm_real + ' mm' : '--'}</td>
+            <td>${r.llovio_real || '--'}</td>
+            <td>${estadoBadge}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      async function fetchAllData() {
+        const dot = document.getElementById('liveDot');
+        const txt = document.getElementById('liveStatusText');
+        const banner = document.getElementById('statusBanner');
+        dot.classList.add('loading');
+        txt.textContent = 'Actualizando...';
+        banner.classList.remove('visible');
+
+        const ts = Date.now();
+        try {
+          const [resEst, resAud, resHist] = await Promise.all([
+            fetch(`./data/estado_clima.json?t=${ts}`),
+            fetch(`./data/auditoria_24h.csv?t=${ts}`),
+            fetch(`./data/historial_predicciones.csv?t=${ts}`)
+          ]);
+
+          if (!resEst.ok) throw new Error(`No se pudo leer data/estado_clima.json (HTTP ${resEst.status})`);
+          state.estado = await resEst.json();
+          state.auditoria = resAud.ok ? parseCSV(await resAud.text()) : [];
+          state.historial = resHist.ok ? parseCSV(await resHist.text()) : [];
+
+          populateModelSelect();
+          renderAll();
+
+          dot.classList.remove('loading');
+          txt.textContent = `Sincronizado (EC): ${state.estado.actualizado_ecuador || 'OK'}`;
+        } catch (err) {
+          dot.classList.remove('loading');
+          txt.textContent = 'Error de sincronización';
+          banner.textContent = `Detalle técnico: ${err.message}. Verifica que la carpeta data/ esté publicada en GitHub Pages.`;
+          banner.classList.add('visible');
+        }
+      }
+
+      document.getElementById('btnRefresh').addEventListener('click', fetchAllData);
+      document.getElementById('filterModelo').addEventListener('change', e => { state.selectedModelo = e.target.value; renderAll(); });
+      document.getElementById('toggleLabels').addEventListener('change', e => { state.showDataLabels = e.target.checked; renderAll(); });
+      document.getElementById('tableSearch').addEventListener('input', e => { state.searchQuery = e.target.value; renderAll(); });
+      document.querySelectorAll('#rangeGroup button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#rangeGroup button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.selectedRange = btn.dataset.range;
+          renderAll();
+        });
+      });
+
+      fetchAllData();
+      setInterval(fetchAllData, 300000);
+    })();
+  </script>
+</body>
+</html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
