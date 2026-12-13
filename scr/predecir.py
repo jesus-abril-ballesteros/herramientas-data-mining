@@ -13,7 +13,7 @@ SECTOR   = 'El Colibri'            # Sector general (SIN dirección exacta)
 
 # --- 1. Regresión Lineal (pega tus 4 coeficientes de Orange) ---
 lin_int, lin_t, lin_h, lin_v = -4.78181, 0.132341, 0.0339001, 0.0584696
-UMBRAL_MM = 0.24   # Si predice <= UMBRAL_MM dice 'No' y registra 0.0 mm
+UMBRAL_MM = 0.35   # Si predice <= UMBRAL_MM dice 'No' y registra 0.0 mm
 
 # --- 2. Regresión Logística (pega tus 4 coeficientes SIN Z-score) ---
 log_int, log_t, log_h, log_v = -39.3418, 1.19805, 0.234982, 0.235774
