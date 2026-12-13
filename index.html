@@ -250,7 +250,7 @@
 
   <footer class="footer-note">
     <span>Fuente: Open-Meteo API (America/Guayaquil) &bull; GitHub Pages</span>
-    <span id="refreshCountdown" class="tabular">Refresco automático en 05:00</span>
+    <span id="refreshCountdown" class="tabular">Refresco automático cada 5 min</span>
   </footer>
 
   <script>
@@ -263,6 +263,8 @@
         selectedModelo: 'Todos', selectedRange: 'all', showDataLabels: true, searchQuery: '',
         charts: { forecast: null, chartA: null, chartB: null, chartC: null }
       };
+
+      const $ = id => document.getElementById(id);
 
       function parseCSV(text) {
         if (!text || !text.trim()) return [];
@@ -280,7 +282,7 @@
       function filterByRange(rows, dateKey) {
         if (state.selectedRange === 'all') return rows;
         const hrs = state.selectedRange === '24h' ? 24 : 168;
-        const cutoff = Date.now() - hrs * 3600 * 1000;
+        const cutoff = Date.now() - hrs * 3600000;
         return rows.filter(r => {
           const d = new Date((r[dateKey] || '').replace(' ', 'T'));
           return isNaN(d.getTime()) || d.getTime() >= cutoff;
@@ -288,18 +290,14 @@
       }
 
       function populateModelSelect() {
-        const sel = document.getElementById('filterModelo');
-        const current = state.selectedModelo;
-        const models = new Map();
+        const sel = $('filterModelo'), current = state.selectedModelo, models = new Map();
         state.historial.forEach(r => { if (r.modelo_codigo) models.set(r.modelo_codigo, r.modelo_nombre || r.modelo_codigo); });
         state.auditoria.forEach(r => { if (r.modelo_codigo) models.set(r.modelo_codigo, r.modelo_nombre || r.modelo_codigo); });
         if (state.estado && state.estado.modelo_codigo) models.set(state.estado.modelo_codigo, state.estado.modelo_nombre || state.estado.modelo_codigo);
-
         sel.innerHTML = '<option value="Todos">Todos</option>';
         models.forEach((name, code) => {
           const opt = document.createElement('option');
-          opt.value = code;
-          opt.textContent = `${code} — ${name}`;
+          opt.value = code; opt.textContent = `${code} — ${name}`;
           sel.appendChild(opt);
         });
         sel.value = models.has(current) ? current : 'Todos';
@@ -307,62 +305,49 @@
       }
 
       function renderAll() {
-        const est = state.estado;
-        const mod = state.selectedModelo;
+        const est = state.estado, mod = state.selectedModelo;
         const histFiltered = filterByRange(state.historial, 'hora_objetivo').filter(r => mod === 'Todos' || r.modelo_codigo === mod);
         const audFiltered = filterByRange(state.auditoria, 'fecha_ecuador').filter(r => mod === 'Todos' || r.modelo_codigo === mod);
 
-        // KPIs
         if (est && Array.isArray(est.pronostico_6h) && est.pronostico_6h.length > 0) {
-          const p0 = est.pronostico_6h[0];
-          const hr = (p0.time || '').slice(11, 16);
-          const ll = p0.pred_llueve === 'Si';
-          document.getElementById('kpi1Value').textContent = ll ? 'Sí Llueve' : 'No Llueve';
-          const b1 = document.getElementById('kpi1Badge');
-          b1.textContent = hr || '--:--';
-          b1.className = 'badge ' + (ll ? 'badge-rain-yes' : 'badge-ok');
-          const ext = p0.valor_extra !== null && p0.valor_extra !== undefined ? ` | Señal: ${p0.valor_extra}${est.tipo_valor_extra === 'prob_pct' ? '%' : ' mm'}` : '';
-          document.getElementById('kpi1Sub').textContent = `Temp: ${p0.temperature_2m}°C | Hum: ${p0.relative_humidity_2m}%${ext}`;
+          const p0 = est.pronostico_6h[0], hr = (p0.time || '').slice(11, 16), ll = p0.pred_llueve === 'Si';
+          $('kpi1Value').textContent = ll ? 'Sí Llueve' : 'No Llueve';
+          const b1 = $('kpi1Badge'); b1.textContent = hr || '--:--'; b1.className = 'badge ' + (ll ? 'badge-rain-yes' : 'badge-ok');
+          const ext = p0.valor_extra != null ? ` | Señal: ${p0.valor_extra}${est.tipo_valor_extra === 'prob_pct' ? '%' : ' mm'}` : '';
+          $('kpi1Sub').textContent = `Temp: ${p0.temperature_2m}°C | Hum: ${p0.relative_humidity_2m}%${ext}`;
         }
 
         const closed = histFiltered.filter(r => r.acerto === '1' || r.acerto === '0');
         const hits = closed.filter(r => r.acerto === '1').length;
-        const pctVivo = closed.length > 0 ? ((hits / closed.length) * 100).toFixed(1) + '%' : '--%';
-        document.getElementById('kpi2Value').textContent = pctVivo;
-        document.getElementById('kpi2Sub').textContent = `${hits} / ${closed.length} horas verificadas`;
+        $('kpi2Value').textContent = closed.length > 0 ? ((hits / closed.length) * 100).toFixed(1) + '%' : '--%';
+        $('kpi2Sub').textContent = `${hits} / ${closed.length} horas verificadas`;
 
         const lastAud = audFiltered.length > 0 ? audFiltered[audFiltered.length - 1] : (est ? est.auditoria_24h : null);
         if (lastAud) {
           const ef = lastAud.efectividad_24h_pct ?? lastAud.efectividad_pct ?? '--';
           const fnVal = Number(lastAud.fn || 0);
-          document.getElementById('kpi3Value').textContent = `${ef}%`;
-          const b3 = document.getElementById('kpi3Badge');
-          b3.textContent = `FN: ${fnVal}`;
-          b3.className = 'badge ' + (fnVal === 0 ? 'badge-ok' : 'badge-warn');
-          document.getElementById('kpi3Sub').textContent = `VN:${lastAud.vn} | VP:${lastAud.vp} | FP:${lastAud.fp} | FN:${fnVal}`;
+          $('kpi3Value').textContent = `${ef}%`;
+          const b3 = $('kpi3Badge'); b3.textContent = `FN: ${fnVal}`; b3.className = 'badge ' + (fnVal === 0 ? 'badge-ok' : 'badge-warn');
+          $('kpi3Sub').textContent = `VN:${lastAud.vn} | VP:${lastAud.vp} | FP:${lastAud.fp} | FN:${fnVal}`;
 
-          // Confusion Matrix
-          const vn = Number(lastAud.vn || 0), fp = Number(lastAud.fp || 0), fn = Number(lastAud.fn || 0), vp = Number(lastAud.vp || 0);
-          const tot = vn + fp + fn + vp;
-          document.getElementById('cmVN').innerHTML = `<span class="cm-tag">VN (Acierto)</span>${vn}`;
-          document.getElementById('cmFP').innerHTML = `<span class="cm-tag">FP (Falsa Alarma)</span>${fp}`;
-          document.getElementById('cmFN').innerHTML = `<span class="cm-tag">FN (Omitida)</span>${fn}`;
-          document.getElementById('cmVP').innerHTML = `<span class="cm-tag">VP (Acierto)</span>${vp}`;
-          document.getElementById('cmTotRealNo').textContent = vn + fp;
-          document.getElementById('cmTotRealSi').textContent = fn + vp;
-          document.getElementById('cmTotPredNo').textContent = vn + fn;
-          document.getElementById('cmTotPredSi').textContent = fp + vp;
-          document.getElementById('cmGrandTotal').textContent = tot;
-          document.getElementById('cmAcc').textContent = tot > 0 ? ((vn + vp) / tot * 100).toFixed(1) + '%' : '--%';
-          document.getElementById('cmPrec').textContent = (vp + fp) > 0 ? (vp / (vp + fp) * 100).toFixed(1) + '%' : '--%';
-          document.getElementById('cmRec').textContent = (vp + fn) > 0 ? (vp / (vp + fn) * 100).toFixed(1) + '%' : '--%';
+          const vn = Number(lastAud.vn || 0), fp = Number(lastAud.fp || 0), fn = Number(lastAud.fn || 0), vp = Number(lastAud.vp || 0), tot = vn + fp + fn + vp;
+          $('cmVN').innerHTML = `<span class="cm-tag">VN (Acierto)</span>${vn}`;
+          $('cmFP').innerHTML = `<span class="cm-tag">FP (Falsa Alarma)</span>${fp}`;
+          $('cmFN').innerHTML = `<span class="cm-tag">FN (Omitida)</span>${fn}`;
+          $('cmVP').innerHTML = `<span class="cm-tag">VP (Acierto)</span>${vp}`;
+          $('cmTotRealNo').textContent = vn + fp; $('cmTotRealSi').textContent = fn + vp;
+          $('cmTotPredNo').textContent = vn + fn; $('cmTotPredSi').textContent = fp + vp;
+          $('cmGrandTotal').textContent = tot;
+          $('cmAcc').textContent = tot > 0 ? ((vn + vp) / tot * 100).toFixed(1) + '%' : '--%';
+          $('cmPrec').textContent = (vp + fp) > 0 ? (vp / (vp + fp) * 100).toFixed(1) + '%' : '--%';
+          $('cmRec').textContent = (vp + fn) > 0 ? (vp / (vp + fn) * 100).toFixed(1) + '%' : '--%';
         }
 
         if (est) {
-          document.getElementById('kpi4Code').textContent = est.modelo_codigo || '--';
-          document.getElementById('kpi4Value').textContent = est.modelo_nombre || '--';
-          document.getElementById('kpi4Sub').textContent = `Sector: ${est.sector || '--'} | Act: ${est.actualizado_ecuador || '--'}`;
-          document.getElementById('fcModelTag').textContent = est.modelo_codigo || '--';
+          $('kpi4Code').textContent = est.modelo_codigo || '--';
+          $('kpi4Value').textContent = est.modelo_nombre || '--';
+          $('kpi4Sub').textContent = `Sector: ${est.sector || '--'} | Act: ${est.actualizado_ecuador || '--'}`;
+          $('fcModelTag').textContent = est.modelo_codigo || '--';
         }
 
         renderForecast(est);
@@ -371,35 +356,22 @@
       }
 
       function renderForecast(est) {
-        const container = document.getElementById('forecastCards');
-        const list = est && Array.isArray(est.pronostico_6h) ? est.pronostico_6h : [];
+        const container = $('forecastCards'), list = est && Array.isArray(est.pronostico_6h) ? est.pronostico_6h : [];
         container.innerHTML = '';
-        if (list.length === 0) {
-          document.getElementById('wrapChartForecast').style.display = 'none';
-          document.getElementById('emptyChartForecast').style.display = 'flex';
-          return;
-        }
-        document.getElementById('wrapChartForecast').style.display = 'block';
-        document.getElementById('emptyChartForecast').style.display = 'none';
+        $('wrapChartForecast').style.display = list.length ? 'block' : 'none';
+        $('emptyChartForecast').style.display = list.length ? 'none' : 'flex';
+        if (!list.length) return;
 
         list.forEach(item => {
-          const isRain = item.pred_llueve === 'Si';
-          const card = document.createElement('div');
+          const isRain = item.pred_llueve === 'Si', card = document.createElement('div');
           card.className = 'fc-card tabular' + (isRain ? ' rain-yes' : '');
-          const extraTxt = item.valor_extra !== null && item.valor_extra !== undefined
-            ? `${item.valor_extra}${est.tipo_valor_extra === 'prob_pct' ? '%' : ' mm'}` : 'Regla árbol';
-          card.innerHTML = `
-            <span class="fc-hour">${(item.time || '').slice(11, 16)}</span>
-            <span class="badge ${isRain ? 'badge-rain-yes' : ''}">${isRain ? 'Sí Llueve' : 'No Llueve'}</span>
-            <span class="fc-temp">${item.temperature_2m}°C</span>
-            <span class="fc-extra">${extraTxt}</span>
-            <div class="fc-metrics"><div>Hum: ${item.relative_humidity_2m}%</div><div>Viento: ${item.wind_speed_10m} km/h</div></div>
-          `;
+          const extraTxt = item.valor_extra != null ? `${item.valor_extra}${est.tipo_valor_extra === 'prob_pct' ? '%' : ' mm'}` : 'Regla árbol';
+          card.innerHTML = `<span class="fc-hour">${(item.time || '').slice(11, 16)}</span><span class="badge ${isRain ? 'badge-rain-yes' : ''}">${isRain ? 'Sí Llueve' : 'No Llueve'}</span><span class="fc-temp">${item.temperature_2m}°C</span><span class="fc-extra">${extraTxt}</span><div class="fc-metrics"><div>Hum: ${item.relative_humidity_2m}%</div><div>Viento: ${item.wind_speed_10m} km/h</div></div>`;
           container.appendChild(card);
         });
 
         if (state.charts.forecast) state.charts.forecast.destroy();
-        state.charts.forecast = new Chart(document.getElementById('chartForecast'), {
+        state.charts.forecast = new Chart($('chartForecast'), {
           type: 'line',
           data: {
             labels: list.map(i => (i.time || '').slice(11, 16)),
@@ -411,94 +383,47 @@
           options: {
             responsive: true, maintainAspectRatio: false,
             plugins: { datalabels: { display: state.showDataLabels, align: 'top', font: { size: 10, weight: 'bold' } } },
-            scales: {
-              y: { type: 'linear', position: 'left', title: { display: true, text: '°C' } },
-              y1: { type: 'linear', position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: '%' } }
-            }
+            scales: { y: { type: 'linear', position: 'left', title: { display: true, text: '°C' } }, y1: { type: 'linear', position: 'right', min: 0, max: 100, grid: { drawOnChartArea: false }, title: { display: true, text: '%' } } }
           }
         });
       }
 
       function renderCharts(closed, histFiltered, audFiltered) {
-        // Chart A: Aciertos vs Fallos
-        document.getElementById('chartACountBadge').textContent = `${closed.length} horas`;
-        if (closed.length === 0) {
-          document.getElementById('wrapChartA').style.display = 'none';
-          document.getElementById('emptyChartA').style.display = 'flex';
-        } else {
-          document.getElementById('wrapChartA').style.display = 'block';
-          document.getElementById('emptyChartA').style.display = 'none';
+        $('chartACountBadge').textContent = `${closed.length} horas`;
+        $('wrapChartA').style.display = closed.length ? 'block' : 'none';
+        $('emptyChartA').style.display = closed.length ? 'none' : 'flex';
+        if (closed.length) {
           if (state.charts.chartA) state.charts.chartA.destroy();
-          state.charts.chartA = new Chart(document.getElementById('chartA'), {
+          state.charts.chartA = new Chart($('chartA'), {
             type: 'bar',
-            data: {
-              labels: closed.map(r => `${(r.hora_objetivo || '').slice(5, 16)} (${r.modelo_codigo})`),
-              datasets: [{
-                label: 'Resultado (1=Acierto, 0=Fallo)',
-                data: closed.map(r => Number(r.acerto)),
-                backgroundColor: closed.map(r => r.acerto === '1' ? '#15803D' : '#B91C1C')
-              }]
-            },
-            options: {
-              responsive: true, maintainAspectRatio: false,
-              plugins: { datalabels: { display: state.showDataLabels, formatter: v => v === 1 ? 'OK' : 'Fallo', color: '#1E293B', anchor: 'end', align: 'top' } },
-              scales: { y: { min: 0, max: 1.2, ticks: { stepSize: 1 } } }
-            }
+            data: { labels: closed.map(r => `${(r.hora_objetivo || '').slice(5, 16)} (${r.modelo_codigo})`), datasets: [{ label: '1=Acierto, 0=Fallo', data: closed.map(r => Number(r.acerto)), backgroundColor: closed.map(r => r.acerto === '1' ? '#15803D' : '#B91C1C') }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { display: state.showDataLabels, formatter: v => v === 1 ? 'OK' : 'Fallo', color: '#1E293B', anchor: 'end', align: 'top' } }, scales: { y: { min: 0, max: 1.2, ticks: { stepSize: 1 } } } }
           });
         }
 
-        // Chart B: Señal continua
         const withExtra = histFiltered.filter(r => r.valor_extra !== '' && !isNaN(Number(r.valor_extra)));
-        if (withExtra.length === 0) {
-          document.getElementById('wrapChartB').style.display = 'none';
-          document.getElementById('emptyChartB').style.display = 'flex';
-        } else {
-          document.getElementById('wrapChartB').style.display = 'block';
-          document.getElementById('emptyChartB').style.display = 'none';
+        $('wrapChartB').style.display = withExtra.length ? 'block' : 'none';
+        $('emptyChartB').style.display = withExtra.length ? 'none' : 'flex';
+        if (withExtra.length) {
           const lastType = withExtra[withExtra.length - 1].tipo_valor_extra || 'prob_pct';
-          document.getElementById('chartBTypeBadge').textContent = lastType === 'mm' ? 'mm estimados' : 'Probabilidad %';
+          $('chartBTypeBadge').textContent = lastType === 'mm' ? 'mm estimados' : 'Probabilidad %';
           if (state.charts.chartB) state.charts.chartB.destroy();
-          state.charts.chartB = new Chart(document.getElementById('chartB'), {
+          state.charts.chartB = new Chart($('chartB'), {
             type: 'line',
-            data: {
-              labels: withExtra.map(r => `${(r.hora_objetivo || '').slice(5, 16)} (${r.modelo_codigo})`),
-              datasets: [{
-                label: lastType === 'mm' ? 'Precipitación Predicha (mm)' : 'Probabilidad de Lluvia (%)',
-                data: withExtra.map(r => Number(r.valor_extra)),
-                borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.18)', fill: true, tension: 0.25
-              }]
-            },
-            options: {
-              responsive: true, maintainAspectRatio: false,
-              plugins: { datalabels: { display: state.showDataLabels, align: 'top', font: { size: 10 } } }
-            }
+            data: { labels: withExtra.map(r => `${(r.hora_objetivo || '').slice(5, 16)} (${r.modelo_codigo})`), datasets: [{ label: lastType === 'mm' ? 'Precipitación Predicha (mm)' : 'Probabilidad de Lluvia (%)', data: withExtra.map(r => Number(r.valor_extra)), borderColor: '#0284C7', backgroundColor: 'rgba(2,132,199,0.18)', fill: true, tension: 0.25 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { display: state.showDataLabels, align: 'top', font: { size: 10 } } } }
           });
         }
 
-        // Chart C: Tendencia Auditoría 24h
-        document.getElementById('chartCCountBadge').textContent = `${audFiltered.length} ejecuciones`;
-        if (audFiltered.length === 0) {
-          document.getElementById('wrapChartC').style.display = 'none';
-          document.getElementById('emptyChartC').style.display = 'flex';
-        } else {
-          document.getElementById('wrapChartC').style.display = 'block';
-          document.getElementById('emptyChartC').style.display = 'none';
+        $('chartCCountBadge').textContent = `${audFiltered.length} ejecuciones`;
+        $('wrapChartC').style.display = audFiltered.length ? 'block' : 'none';
+        $('emptyChartC').style.display = audFiltered.length ? 'none' : 'flex';
+        if (audFiltered.length) {
           if (state.charts.chartC) state.charts.chartC.destroy();
-          state.charts.chartC = new Chart(document.getElementById('chartC'), {
+          state.charts.chartC = new Chart($('chartC'), {
             type: 'line',
-            data: {
-              labels: audFiltered.map(r => `${(r.fecha_ecuador || '').slice(5)} (${r.modelo_codigo})`),
-              datasets: [{
-                label: 'Efectividad 24h (%)',
-                data: audFiltered.map(r => Number(r.efectividad_24h_pct)),
-                borderColor: '#1B365D', backgroundColor: 'rgba(27,54,93,0.12)', fill: true, tension: 0.25
-              }]
-            },
-            options: {
-              responsive: true, maintainAspectRatio: false,
-              plugins: { datalabels: { display: state.showDataLabels, align: 'top', formatter: v => v + '%' } },
-              scales: { y: { min: 0, max: 105 } }
-            }
+            data: { labels: audFiltered.map(r => `${(r.fecha_ecuador || '').slice(5)} (${r.modelo_codigo})`), datasets: [{ label: 'Efectividad 24h (%)', data: audFiltered.map(r => Number(r.efectividad_24h_pct)), borderColor: '#1B365D', backgroundColor: 'rgba(27,54,93,0.12)', fill: true, tension: 0.25 }] },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { datalabels: { display: state.showDataLabels, align: 'top', formatter: v => v + '%' } }, scales: { y: { min: 0, max: 105 } } }
           });
         }
       }
@@ -506,68 +431,49 @@
       function renderTable(rows) {
         const q = state.searchQuery.toLowerCase();
         const ordered = [...rows].reverse().filter(r => !q || Object.values(r).some(v => String(v).toLowerCase().includes(q)));
-        document.getElementById('tableCountText').textContent = `${ordered.length} registros`;
-        const tbody = document.getElementById('historialTbody');
-        if (ordered.length === 0) {
+        $('tableCountText').textContent = `${ordered.length} registros`;
+        const tbody = $('historialTbody');
+        if (!ordered.length) {
           tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:20px;">Sin registros para mostrar.</td></tr>';
           return;
         }
         tbody.innerHTML = ordered.map(r => {
-          const estadoBadge = r.acerto === '1'
-            ? '<span class="badge badge-ok">Acierto</span>'
-            : (r.acerto === '0' ? '<span class="badge badge-err">Fallo</span>' : '<span class="badge">Pendiente</span>');
-          const ext = r.valor_extra !== '' ? `${r.valor_extra}${r.tipo_valor_extra === 'prob_pct' ? '%' : (r.tipo_valor_extra === 'mm' ? ' mm' : '')}` : '--';
-          return `<tr>
-            <td><strong>${r.hora_objetivo || '--'}</strong></td>
-            <td>${r.fecha_prediccion || '--'}</td>
-            <td>${r.modelo_codigo || '--'}</td>
-            <td><span class="badge ${r.pred_llueve === 'Si' ? 'badge-rain-yes' : ''}">${r.pred_llueve || '--'}</span></td>
-            <td>${ext}</td>
-            <td>${r.mm_real !== '' ? r.mm_real + ' mm' : '--'}</td>
-            <td>${r.llovio_real || '--'}</td>
-            <td>${estadoBadge}</td>
-          </tr>`;
+          const estadoBadge = r.acerto === '1' ? '<span class="badge badge-ok">Acierto</span>' : (r.acerto === '0' ? '<span class="badge badge-err">Fallo</span>' : '<span class="badge">Pendiente</span>');
+          const unit = r.tipo_valor_extra === 'prob_pct' ? '%' : (r.tipo_valor_extra === 'mm' ? ' mm' : '');
+          const ext = r.valor_extra !== '' ? `${r.valor_extra}${unit}` : '--';
+          return `<tr><td><strong>${r.hora_objetivo || '--'}</strong></td><td>${r.fecha_prediccion || '--'}</td><td>${r.modelo_codigo || '--'}</td><td><span class="badge ${r.pred_llueve === 'Si' ? 'badge-rain-yes' : ''}">${r.pred_llueve || '--'}</span></td><td>${ext}</td><td>${r.mm_real !== '' ? r.mm_real + ' mm' : '--'}</td><td>${r.llovio_real || '--'}</td><td>${estadoBadge}</td></tr>`;
         }).join('');
       }
 
       async function fetchAllData() {
-        const dot = document.getElementById('liveDot');
-        const txt = document.getElementById('liveStatusText');
-        const banner = document.getElementById('statusBanner');
-        dot.classList.add('loading');
-        txt.textContent = 'Actualizando...';
-        banner.classList.remove('visible');
-
-        const ts = Date.now();
+        const dot = $('liveDot'), txt = $('liveStatusText'), banner = $('statusBanner'), ts = Date.now();
+        dot.classList.add('loading'); txt.textContent = 'Actualizando...'; banner.classList.remove('visible');
         try {
           const [resEst, resAud, resHist] = await Promise.all([
-            fetch(`./data/estado_clima.json?t=${ts}`),
-            fetch(`./data/auditoria_24h.csv?t=${ts}`),
-            fetch(`./data/historial_predicciones.csv?t=${ts}`)
+            fetch('./data/estado_clima.json?t=' + ts),
+            fetch('./data/auditoria_24h.csv?t=' + ts),
+            fetch('./data/historial_predicciones.csv?t=' + ts)
           ]);
-
-          if (!resEst.ok) throw new Error(`No se pudo leer data/estado_clima.json (HTTP ${resEst.status})`);
+          if (!resEst.ok) throw new Error('No se pudo leer data/estado_clima.json (HTTP ' + resEst.status + ')');
           state.estado = await resEst.json();
           state.auditoria = resAud.ok ? parseCSV(await resAud.text()) : [];
           state.historial = resHist.ok ? parseCSV(await resHist.text()) : [];
-
           populateModelSelect();
           renderAll();
-
           dot.classList.remove('loading');
-          txt.textContent = `Sincronizado (EC): ${state.estado.actualizado_ecuador || 'OK'}`;
+          txt.textContent = 'Sincronizado (EC): ' + (state.estado.actualizado_ecuador || 'OK');
         } catch (err) {
           dot.classList.remove('loading');
           txt.textContent = 'Error de sincronización';
-          banner.textContent = `Detalle técnico: ${err.message}. Verifica que la carpeta data/ esté publicada en GitHub Pages.`;
+          banner.textContent = 'Detalle técnico: ' + err.message;
           banner.classList.add('visible');
         }
       }
 
-      document.getElementById('btnRefresh').addEventListener('click', fetchAllData);
-      document.getElementById('filterModelo').addEventListener('change', e => { state.selectedModelo = e.target.value; renderAll(); });
-      document.getElementById('toggleLabels').addEventListener('change', e => { state.showDataLabels = e.target.checked; renderAll(); });
-      document.getElementById('tableSearch').addEventListener('input', e => { state.searchQuery = e.target.value; renderAll(); });
+      $('btnRefresh').addEventListener('click', fetchAllData);
+      $('filterModelo').addEventListener('change', e => { state.selectedModelo = e.target.value; renderAll(); });
+      $('toggleLabels').addEventListener('change', e => { state.showDataLabels = e.target.checked; renderAll(); });
+      $('tableSearch').addEventListener('input', e => { state.searchQuery = e.target.value; renderAll(); });
       document.querySelectorAll('#rangeGroup button').forEach(btn => {
         btn.addEventListener('click', () => {
           document.querySelectorAll('#rangeGroup button').forEach(b => b.classList.remove('active'));
