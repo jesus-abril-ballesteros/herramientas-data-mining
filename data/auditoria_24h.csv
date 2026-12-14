@@ -9,3 +9,8 @@ fecha_ecuador,modelo_codigo,modelo_nombre,efectividad_24h_pct,vn,fp,fn,vp
 2026-12-13 17:46,ARBOL,Árbol de Decisión (Orange),41.7,8,14,0,2
 2026-12-13 17:46,RF,Random Forest (Orange .pkl),75.0,16,6,0,2
 2026-12-13 17:46,KNN,k-NN (Orange .pkl),87.5,20,2,1,1
+2026-12-14 05:40,LINEAL,Regresión Lineal (Orange),87.5,21,2,1,0
+2026-12-14 05:40,LOGISTICA,Regresión Logística (Orange),87.5,20,3,0,1
+2026-12-14 05:40,ARBOL,Árbol de Decisión (Orange),45.8,11,12,1,0
+2026-12-14 05:40,RF,Random Forest (Orange .pkl),79.2,19,4,1,0
+2026-12-14 05:40,KNN,k-NN (Orange .pkl),66.7,16,7,1,0

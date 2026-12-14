@@ -4,8 +4,13 @@ fecha_prediccion,hora_objetivo,modelo_codigo,modelo_nombre,tipo_valor_extra,pred
 2026-12-12 11:49,2026-12-12T12:00,RF,Random Forest (Orange .pkl),prob_pct,No,33.3,0.3,Si,0
 2026-12-12 20:38,2026-12-12T21:00,RF,Random Forest (Orange .pkl),prob_pct,Si,55.6,0.0,No,0
 2026-12-13 01:50,2026-12-13T02:00,RF,Random Forest (Orange .pkl),prob_pct,No,0.0,0.0,No,1
-2026-12-13 17:46,2026-12-13T18:00,LINEAL,Regresión Lineal (Orange),mm,Si,0.388,,,
-2026-12-13 17:46,2026-12-13T18:00,LOGISTICA,Regresión Logística (Orange),prob_pct,Si,71.9,,,
-2026-12-13 17:46,2026-12-13T18:00,ARBOL,Árbol de Decisión (Orange),ninguno,Si,,,,
-2026-12-13 17:46,2026-12-13T18:00,RF,Random Forest (Orange .pkl),prob_pct,Si,75.0,,,
-2026-12-13 17:46,2026-12-13T18:00,KNN,k-NN (Orange .pkl),prob_pct,Si,64.3,,,
+2026-12-13 17:46,2026-12-13T18:00,LINEAL,Regresión Lineal (Orange),mm,Si,0.388,0.0,No,0
+2026-12-13 17:46,2026-12-13T18:00,LOGISTICA,Regresión Logística (Orange),prob_pct,Si,71.9,0.0,No,0
+2026-12-13 17:46,2026-12-13T18:00,ARBOL,Árbol de Decisión (Orange),ninguno,Si,,0.0,No,0
+2026-12-13 17:46,2026-12-13T18:00,RF,Random Forest (Orange .pkl),prob_pct,Si,75.0,0.0,No,0
+2026-12-13 17:46,2026-12-13T18:00,KNN,k-NN (Orange .pkl),prob_pct,Si,64.3,0.0,No,0
+2026-12-14 05:40,2026-12-14T06:00,LINEAL,Regresión Lineal (Orange),mm,No,0.0,,,
+2026-12-14 05:40,2026-12-14T06:00,LOGISTICA,Regresión Logística (Orange),prob_pct,No,1.0,,,
+2026-12-14 05:40,2026-12-14T06:00,ARBOL,Árbol de Decisión (Orange),ninguno,No,,,,
+2026-12-14 05:40,2026-12-14T06:00,RF,Random Forest (Orange .pkl),prob_pct,No,38.4,,,
+2026-12-14 05:40,2026-12-14T06:00,KNN,k-NN (Orange .pkl),prob_pct,No,21.4,,,
