@@ -19,4 +19,5 @@ fecha_prediccion,hora_objetivo,modelo_codigo,modelo_nombre,tipo_valor_extra,pred
 2026-12-15 02:59,2026-12-15T03:00,ARBOL,Árbol de Decisión (Orange),ninguno,No,,0.0,No,1
 2026-12-15 02:59,2026-12-15T03:00,RF,Random Forest (Orange .pkl),prob_pct,No,0.0,0.0,No,1
 2026-12-15 02:59,2026-12-15T03:00,KNN,k-NN (Orange .pkl),prob_pct,No,28.6,0.0,No,1
-2026-12-15 21:45,2026-12-15T22:00,KNN,k-NN (Orange .pkl),prob_pct,No,21.4,,,
+2026-12-15 21:45,2026-12-15T22:00,KNN,k-NN (Orange .pkl),prob_pct,No,21.4,0.0,No,1
+2026-12-16 09:39,2026-12-16T10:00,KNN,k-NN (Orange .pkl),prob_pct,No,28.6,,,
