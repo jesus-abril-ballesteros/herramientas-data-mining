@@ -6,8 +6,8 @@ import pandas as pd
 # ======================================================================
 # BLOQUE DE CONFIGURACIÓN
 # ======================================================================
-MODELOS_A_EJECUTAR = ['LINEAL', 'LOGISTICA', 'ARBOL', 'RF', 'KNN']
-MODELO_PRINCIPAL   = 'RF'          # Modelo mostrado por defecto en tarjeta principal
+MODELOS_A_EJECUTAR = ['KNN']
+MODELO_PRINCIPAL   = 'KNN'          # Modelo mostrado por defecto en tarjeta principal
 
 LAT, LON = -0.326112, -78.427029   # Coordenadas de TU casa
 SECTOR   = 'El Colibri'            # Sector general (SIN dirección exacta)
@@ -79,7 +79,7 @@ url = 'https://api.open-meteo.com/v1/forecast'
 params = {
     'latitude': LAT, 'longitude': LON,
     'hourly': 'temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m',
-    'past_days': 1, 'forecast_days': 2, 'timezone': 'America/Guayaquil'
+    'past_days': 1, 'forecast_days': 1, 'timezone': 'America/Guayaquil'
 }
 df_api = pd.DataFrame(requests.get(url, params=params, timeout=20).json()['hourly'])
 df_api['time_dt'] = pd.to_datetime(df_api['time'])
