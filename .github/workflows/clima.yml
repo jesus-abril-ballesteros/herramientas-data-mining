@@ -3,7 +3,7 @@ name: Actualizar Pronostico Clima
 on:
   schedule:
     # Corre al minuto 7 y 41 de CADA hora (fuera de hora pico; el script evita duplicados)
-    - cron: '7,41 * * * *'
+    - cron: '23 * * * *'
   workflow_dispatch:   # Botón manual 'Run workflow' para probar en vivo
  
 permissions:
