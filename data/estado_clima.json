@@ -1,70 +1,70 @@
 {
-  "actualizado_ecuador": "2026-12-17 11:45",
+  "actualizado_ecuador": "2026-12-17 16:24",
   "sector": "El Colibri",
   "modelo_codigo": "KNN",
   "modelo_nombre": "k-NN (Orange .pkl)",
   "tipo_valor_extra": "prob_pct",
   "auditoria_24h": {
-    "efectividad_pct": 75.0,
-    "vn": 13,
-    "fp": 5,
-    "fn": 1,
+    "efectividad_pct": 58.3,
+    "vn": 9,
+    "fp": 6,
+    "fn": 4,
     "vp": 5
   },
   "resumen_vivo": {
-    "horas_verificadas": 8,
+    "horas_verificadas": 9,
     "aciertos": 6,
-    "fallos": 2,
-    "efectividad_viva_pct": 75.0
+    "fallos": 3,
+    "efectividad_viva_pct": 66.7
   },
   "pronostico_6h": [
     {
-      "time": "2026-12-17T12:00",
-      "temperature_2m": 22.1,
-      "relative_humidity_2m": 54,
-      "wind_speed_10m": 8.4,
-      "pred_llueve": "No",
-      "valor_extra": 35.7
+      "time": "2026-12-17T17:00",
+      "temperature_2m": 17.5,
+      "relative_humidity_2m": 85,
+      "wind_speed_10m": 4.8,
+      "pred_llueve": "Si",
+      "valor_extra": 57.1
     },
     {
-      "time": "2026-12-17T13:00",
-      "temperature_2m": 23.5,
-      "relative_humidity_2m": 50,
-      "wind_speed_10m": 10.1,
-      "pred_llueve": "No",
-      "valor_extra": 21.4
+      "time": "2026-12-17T18:00",
+      "temperature_2m": 16.2,
+      "relative_humidity_2m": 92,
+      "wind_speed_10m": 1.9,
+      "pred_llueve": "Si",
+      "valor_extra": 64.3
     },
     {
-      "time": "2026-12-17T14:00",
-      "temperature_2m": 21.5,
-      "relative_humidity_2m": 65,
-      "wind_speed_10m": 12.1,
+      "time": "2026-12-17T19:00",
+      "temperature_2m": 15.8,
+      "relative_humidity_2m": 96,
+      "wind_speed_10m": 1.1,
+      "pred_llueve": "Si",
+      "valor_extra": 57.1
+    },
+    {
+      "time": "2026-12-17T20:00",
+      "temperature_2m": 15.3,
+      "relative_humidity_2m": 99,
+      "wind_speed_10m": 5.4,
       "pred_llueve": "Si",
       "valor_extra": 78.6
     },
     {
-      "time": "2026-12-17T15:00",
-      "temperature_2m": 19.8,
-      "relative_humidity_2m": 75,
-      "wind_speed_10m": 2.7,
+      "time": "2026-12-17T21:00",
+      "temperature_2m": 14.8,
+      "relative_humidity_2m": 99,
+      "wind_speed_10m": 3.1,
       "pred_llueve": "Si",
-      "valor_extra": 57.1
+      "valor_extra": 78.6
     },
     {
-      "time": "2026-12-17T16:00",
-      "temperature_2m": 17.8,
-      "relative_humidity_2m": 84,
-      "wind_speed_10m": 3.4,
+      "time": "2026-12-17T22:00",
+      "temperature_2m": 15.0,
+      "relative_humidity_2m": 96,
+      "wind_speed_10m": 1.9,
       "pred_llueve": "Si",
-      "valor_extra": 57.1
-    },
-    {
-      "time": "2026-12-17T17:00",
-      "temperature_2m": 16.6,
-      "relative_humidity_2m": 89,
-      "wind_speed_10m": 3.5,
-      "pred_llueve": "Si",
-      "valor_extra": 71.4
+      "valor_extra": 64.3
     }
   ]
 }
