@@ -1,70 +1,70 @@
 {
-  "actualizado_ecuador": "2026-12-19 01:05",
+  "actualizado_ecuador": "2026-12-19 02:05",
   "sector": "El Colibri",
   "modelo_codigo": "KNN",
   "modelo_nombre": "k-NN (Orange .pkl)",
   "tipo_valor_extra": "prob_pct",
   "auditoria_24h": {
     "efectividad_pct": 54.2,
-    "vn": 8,
-    "fp": 4,
-    "fn": 7,
-    "vp": 5
+    "vn": 10,
+    "fp": 3,
+    "fn": 8,
+    "vp": 3
   },
   "resumen_vivo": {
-    "horas_verificadas": 18,
-    "aciertos": 13,
+    "horas_verificadas": 19,
+    "aciertos": 14,
     "fallos": 5,
-    "efectividad_viva_pct": 72.2
+    "efectividad_viva_pct": 73.7
   },
   "pronostico_6h": [
     {
-      "time": "2026-12-19T02:00",
-      "temperature_2m": 12.5,
-      "relative_humidity_2m": 99,
-      "wind_speed_10m": 1.2,
-      "pred_llueve": "No",
-      "valor_extra": 14.3
-    },
-    {
       "time": "2026-12-19T03:00",
-      "temperature_2m": 12.6,
-      "relative_humidity_2m": 98,
-      "wind_speed_10m": 2.6,
-      "pred_llueve": "No",
-      "valor_extra": 42.9
-    },
-    {
-      "time": "2026-12-19T04:00",
-      "temperature_2m": 12.5,
-      "relative_humidity_2m": 96,
-      "wind_speed_10m": 2.4,
+      "temperature_2m": 13.3,
+      "relative_humidity_2m": 93,
+      "wind_speed_10m": 2.7,
       "pred_llueve": "No",
       "valor_extra": 28.6
     },
     {
-      "time": "2026-12-19T05:00",
-      "temperature_2m": 12.2,
-      "relative_humidity_2m": 95,
-      "wind_speed_10m": 2.4,
+      "time": "2026-12-19T04:00",
+      "temperature_2m": 13.3,
+      "relative_humidity_2m": 91,
+      "wind_speed_10m": 2.9,
       "pred_llueve": "No",
-      "valor_extra": 7.1
+      "valor_extra": 35.7
+    },
+    {
+      "time": "2026-12-19T05:00",
+      "temperature_2m": 13.1,
+      "relative_humidity_2m": 89,
+      "wind_speed_10m": 2.6,
+      "pred_llueve": "No",
+      "valor_extra": 21.4
     },
     {
       "time": "2026-12-19T06:00",
-      "temperature_2m": 11.9,
-      "relative_humidity_2m": 91,
-      "wind_speed_10m": 1.8,
+      "temperature_2m": 12.6,
+      "relative_humidity_2m": 88,
+      "wind_speed_10m": 2.4,
       "pred_llueve": "No",
       "valor_extra": 14.3
     },
     {
       "time": "2026-12-19T07:00",
-      "temperature_2m": 13.3,
-      "relative_humidity_2m": 88,
-      "wind_speed_10m": 0.4,
+      "temperature_2m": 13.6,
+      "relative_humidity_2m": 86,
+      "wind_speed_10m": 2.8,
       "pred_llueve": "No",
-      "valor_extra": 14.3
+      "valor_extra": 21.4
+    },
+    {
+      "time": "2026-12-19T08:00",
+      "temperature_2m": 15.2,
+      "relative_humidity_2m": 84,
+      "wind_speed_10m": 4.2,
+      "pred_llueve": "No",
+      "valor_extra": 50.0
     }
   ]
 }
