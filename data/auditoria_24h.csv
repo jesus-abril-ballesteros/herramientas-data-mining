@@ -32,3 +32,4 @@ fecha_ecuador,modelo_codigo,modelo_nombre,efectividad_24h_pct,vn,fp,fn,vp
 2026-12-18 15:39,KNN,k-NN (Orange .pkl),83.3,6,2,2,14
 2026-12-18 19:44,KNN,k-NN (Orange .pkl),70.8,6,3,4,11
 2026-12-18 21:45,KNN,k-NN (Orange .pkl),58.3,6,3,7,8
+2026-12-18 22:05,KNN,k-NN (Orange .pkl),58.3,7,3,7,7
