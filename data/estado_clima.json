@@ -1,31 +1,23 @@
 {
-  "actualizado_ecuador": "2026-12-24 20:05",
+  "actualizado_ecuador": "2026-12-24 21:05",
   "sector": "El Colibri",
   "modelo_codigo": "KNN",
   "modelo_nombre": "k-NN (Orange .pkl)",
   "tipo_valor_extra": "prob_pct",
   "auditoria_24h": {
-    "efectividad_pct": 62.5,
+    "efectividad_pct": 66.7,
     "vn": 11,
-    "fp": 3,
+    "fp": 2,
     "fn": 6,
-    "vp": 4
+    "vp": 5
   },
   "resumen_vivo": {
-    "horas_verificadas": 151,
-    "aciertos": 104,
+    "horas_verificadas": 152,
+    "aciertos": 105,
     "fallos": 47,
-    "efectividad_viva_pct": 68.9
+    "efectividad_viva_pct": 69.1
   },
   "pronostico_6h": [
-    {
-      "time": "2026-12-24T21:00",
-      "temperature_2m": 14.5,
-      "relative_humidity_2m": 97,
-      "wind_speed_10m": 3.7,
-      "pred_llueve": "Si",
-      "valor_extra": 85.7
-    },
     {
       "time": "2026-12-24T22:00",
       "temperature_2m": 14.7,
