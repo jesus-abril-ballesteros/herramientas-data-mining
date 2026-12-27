@@ -211,4 +211,5 @@ fecha_prediccion,hora_objetivo,modelo_codigo,modelo_nombre,tipo_valor_extra,pred
 2026-12-26 15:05,2026-12-26T16:00,KNN,k-NN (Orange .pkl),prob_pct,Si,71.4,0.3,Si,1
 2026-12-26 16:05,2026-12-26T17:00,KNN,k-NN (Orange .pkl),prob_pct,Si,64.3,0.9,Si,1
 2026-12-26 17:05,2026-12-26T18:00,KNN,k-NN (Orange .pkl),prob_pct,Si,85.7,0.6,Si,1
-2026-12-26 18:05,2026-12-26T19:00,KNN,k-NN (Orange .pkl),prob_pct,Si,71.4,,,
+2026-12-26 18:05,2026-12-26T19:00,KNN,k-NN (Orange .pkl),prob_pct,Si,71.4,0.3,Si,1
+2026-12-26 19:05,2026-12-26T20:00,KNN,k-NN (Orange .pkl),prob_pct,Si,71.4,,,
